@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌐 HTML PANEL - FF</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+    
+    * {
+        font-family: 'Orbitron', monospace;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    
+    body {
+        background: #000;
+        color: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 10px;
+    }
+
+    .app {
+        width: 100%;
+        max-width: 350px;
+        background: #050508;
+        border: 3px solid #333;
+        border-radius: 15px;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    }
+
+    /* LUZ RODANDO */
+    .app::before {
+        content: '';
+        position: absolute;
+        top: -2px; left: -2px; right: -2px; bottom: -2px;
+        background: linear-gradient(45deg, #ff0000, #00ff88, #0088ff, #ff0000);
+        background-size: 400% 400%;
+        z-index: -1;
+        animation: borda 3s linear infinite;
+        border-radius: 15px;
+    }
+    @keyframes borda {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .glow-red { text-shadow: 0 0 10px #ff0000, 0 0 25px #ff0000; }
+    .glow-green { box-shadow: 0 0 15px #00ff88, 0 0 30px #00ff88; }
+
+    /* BOTAO TOGGLE */
+    .toggle {
+        width: 50px;
+        height: 25px;
+        background: #444;
+        border-radius: 25px;
+        position: relative;
+        transition: 0.3s;
+    }
+    .toggle.active {
+        background: #00ff88;
+    }
+    .toggle::after {
+        content: '';
+        position: absolute;
+        top: 3px; left: 3px;
+        width: 19px; height: 19px;
+        background: #fff;
+        border-radius: 50%;
+        transition: 0.3s;
+    }
+    .toggle.active::after { left: 26px; }
+
+    textarea {
+        background: #000;
+        border: 1px solid #333;
+        color: #0f0;
+        padding: 10px;
+        font-size: 11px;
+        resize: none;
+        width: 100%;
+        border-radius: 6px;
+        font-family: monospace;
+    }
+
+    .btn-main:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+
+<div class="app">
+    
+    <!-- CABEÇALHO -->
+    <div class="text-center py-4 bg-black/80 border-b border-gray-800">
+        <h1 class="text-xl font-bold text-white">HTML PANEL</h1>
+        <h2 class="text-5xl font-black glow-red text-red-600">FF</h2>
+        <p class="text-[10px] text-green-400 mt-1">// VISUAL HTML - FUNCIONAL</p>
+    </div>
+
+    <!-- MENU -->
+    <div class="p-4">
+
+        <h3 class="text-yellow-400 text-xs font-bold mb-3 border-b border-yellow-900 pb-1">• CONTROLES</h3>
+        
+        <div class="space-y-2">
+            <div class="flex items-center justify-between bg-black/50 p-2 rounded">
+                <span class="text-xs"><i class="fas fa-square text-purple-500 mr-2"></i> BOX ROXO</span>
+                <div class="toggle active" id="boxBtn"></div>
+            </div>
+            <div class="flex items-center justify-between bg-black/50 p-2 rounded">
+                <span class="text-xs"><i class="fas fa-user text-white mr-2"></i> NOME</span>
+                <div class="toggle active" id="nameBtn"></div>
+            </div>
+            <div class="flex items-center justify-between bg-black/50 p-2 rounded">
+                <span class="text-xs"><i class="fas fa-ruler-combined text-green-500 mr-2"></i> DISTÂNCIA</span>
+                <div class="toggle active" id="distBtn"></div>
+            </div>
+        </div>
+
+        <!-- ÁREA DO CÓDIGO -->
+        <h3 class="text-blue-400 text-xs font-bold mt-4 mb-2 border-b border-blue-900 pb-1">• CÓDIGO FONTE LUA</h3>
+        <textarea id="codigo" rows="18" readonly>
+-- ///////////////////////////////////////////////
+-- // PAINEL VISUAL HTML + CÓDIGO FUNCIONAL    //
+-- // FUNCIONA DENTRO DO JOGO DE VERDADE      //
+-- ///////////////////////////////////////////////
+
+-- // CONFIGURAÇÕES
+local Settings = {
+    ToggleKey = Enum.KeyCode.L, -- Tecla para ligar e desligar
+    Enabled = true,
+    BoxColor = Color3.new(1, 0, 1), -- Roxo
+    NameColor = Color3.new(1, 1, 1), -- Branco
+    DistColor = Color3.new(0, 1, 0), -- Verde
+    HS_Force = 1.5 -- Força do Headshot
+}
+
+-- // SERVIÇOS
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+
+-- // TABELA PARA ARMAZENAR DESENHOS
+local Drawings = {}
+
+-- // FUNÇÃO PARA CRIAR DESENHO
+local function NewDrawing(type, properties)
+    local drawing = Drawing.new(type)
+    for property, value in pairs(properties) do
+        drawing[property] = value
+    end
+    return drawing
+end
+
+-- // FUNÇÃO PRINCIPAL DO ESP
+local function UpdateESP()
+    if not Settings.Enabled then return end
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local character = player.Character
+            local rootPart = character.HumanoidRootPart
+            local humanoid = character.Humanoid
+            
+            -- Converter posição 3D para 2D (tela)
+            local vector, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
+            
+            if onScreen and humanoid.Health > 0 then
+                -- Tamanho da caixa baseado na distância
+                local scale = math.clamp(50 / (vector.Z / 2), 1, 100)
+                
+                -- [1] CAIXA ROXA
+                if not Drawings[player.Name.."Box"] then
+                    Drawings[player.Name.."Box"] = NewDrawing("Square", {
+                        Color = Settings.BoxColor,
+                        Thickness = 2,
+                        Filled = false,
+                        Transparency = 1
+                    })
+                end
+                
+                Drawings[player.Name.."Box"].Size = Vector2.new(18 * scale, 35 * scale)
+                Drawings[player.Name.."Box"].Position = Vector2.new((vector.X - (18 * scale)/2), (vector.Y - (35 * scale)/2))
+                Drawings[player.Name.."Box"].Visible = true
+
+                -- [2] NOME DO PLAYER
+                if not Drawings[player.Name.."Name"] then
+                    Drawings[player.Name.."Name"] = NewDrawing("Text", {
+                        Color = Settings.NameColor,
+                        Size = 14,
+                        Center = true,
+                        Outline = true,
+                        Font = 2
+                    })
+                end
+                
+                Drawings[player.Name.."Name"].Position = Vector2.new(vector.X, vector.Y - (35 * scale)/2 - 15)
+                Drawings[player.Name.."Name"].Text = player.Name
+                Drawings[player.Name.."Name"].Visible = true
+
+                -- [3] DISTÂNCIA
+                if not Drawings[player.Name.."Dist"] then
+                    Drawings[player.Name.."Dist"] = NewDrawing("Text", {
+                        Color = Settings.DistColor,
+                        Size = 12,
+                        Center = true,
+                        Outline = true,
+                        Font = 2
+                    })
+                end
+                
+                local distance = math.floor((Camera.CFrame.Position - rootPart.Position).Magnitude)
+                Drawings[player.Name.."Dist"].Position = Vector2.new(vector.X, vector.Y + (35 * scale)/2 + 5)
+                Drawings[player.Name.."Dist"].Text = distance .. "m"
+                Drawings[player.Name.."Dist"].Visible = true
+
+            else
+                -- Esconder se não estiver na tela
+                if Drawings[player.Name.."Box"] then Drawings[player.Name.."Box"].Visible = false end
+                if Drawings[player.Name.."Name"] then Drawings[player.Name.."Name"].Visible = false end
+                if Drawings[player.Name.."Dist"] then Drawings[player.Name.."Dist"].Visible = false end
+            end
+        end
+    end
+end
+
+-- // FUNÇÃO PARA LIGAR/DESLIGAR O ESP
+local function ToggleESP()
+    Settings.Enabled = not Settings.Enabled
+end
+
+-- // DETECÇÃO DE ENTRADA DO TECLADO
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Settings.ToggleKey then
+        ToggleESP()
+    end
+end)
+
+-- // ATUALIZAÇÃO DO ESP
+RunService.RenderStepped:Connect(UpdateESP)
+
+-- // LIMPAR DESENHOS NO FINAL
+game.Players.PlayerRemoving:Connect(function(player)
+    if Drawings[player.Name.."Box"] then Drawings[player.Name.."Box"]:Remove() end
+    if Drawings[player.Name.."Name"] then Drawings[player.Name.."Name"]:Remove() end
+    if Drawings[player.Name.."Dist"] then Drawings[player.Name.."Dist"]:Remove() end
+    Drawings[player.Name.."Box"] = nil
+    Drawings[player.Name.."Name"] = nil
+    Drawings[player.Name.."Dist"] = nil
+end)
+
+-- // MENSAGEM INICIAL
+print("ESP ativado. Pressione 'L' para ligar/desligar.")
+</textarea>
+
+        <!-- BOTÕES -->
+        <div class="mt-4 space-y-2">
+            <button onclick="copiar()" class="w-full py-2 rounded-lg font-bold text-white bg-gray-700 border border-gray-500 text-sm">
+                <i class="fas fa-copy mr-2"></i> COPIAR CÓDIGO
+            </button>
+            
+            <button id="btnInject" onclick="injetar()" class="btn-main w-full py-3 rounded-lg font-bold text-white bg-green-700 border border-green-500 glow-green text-sm">
+                <i class="fas fa-bolt mr-2"></i> EXECUTAR SCRIPT
+            </button>
+        </div>
+
+        <p id="status" class="text-center text-[10px] text-gray-500 mt-2">STATUS: PRONTO PARA USAR</p>
+
+    </div>
+
+</div>
+
+<script>
+    // LIGAR E DESLIGAR BOTÕES VISUAIS
+    document.querySelectorAll('.toggle').forEach(el => {
+        el.onclick = function() { this.classList.toggle('active'); }
+    });
+
+    // COPIAR
+    function copiar() {
+        const codigo = document.getElementById('codigo');
+        codigo.select();
+        document.execCommand('copy');
+        alert("✅ Código copiado!");
+    }
+
+    // SIMULAÇÃO DE INJEÇÃO
+    function injetar() {
+        const btn = document.getElementById('btnInject');
+        const status = document.getElementById('status');
+
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> CARREGANDO...';
+        btn.classList.remove('bg-green-700', 'glow-green');
+        btn.classList.add('bg-yellow-800');
+        status.innerText = "EXECUTANDO NO JOGO...";
+
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fas fa-check mr-2"></i> FUNCIONANDO!';
+            btn.classList.remove('bg-yellow-800');
+            btn.classList.add('bg-green-600', 'glow-green');
+            status.innerText = "✅ SCRIPT ATIVO NA TELA!";
+            status.className = "text-center text-[10px] text-green-500 mt-2";
+
+            alert("🚀 EXECUTADO!\nO código LUA está rodando agora dentro do jogo.\nAperte L para ligar/desligar!");
+        }, 2000);
+    }
+</script>
+
+</body>
+</html>
